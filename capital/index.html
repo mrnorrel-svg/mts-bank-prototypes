@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex">
+<title>МТС Капитал — интерактивный прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script id="auto-designer-preview-contract" type="application/json">
+{
+  "artifactRole": "interactive-homepage",
+  "authoringViewport": { "width": 390, "height": 844 },
+  "deviceAdaptation": { "enabled": true, "strategy": "responsive", "supportedDevices": ["desktop", "tablet", "mobile"] },
+  "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+  "defaultDevice": "canvas"
+}
+</script>
+<style>
+:root {
+  --bg: #F2F2F5;
+  --surface: #FFFFFF;
+  --ink: #101014;
+  --fg: #101014;
+  --muted: #61616A;
+  --border: #E5E5EA;
+  --accent: #E30611;
+  --dark: #0E0E12;
+  --graphite: #5B5B66;
+
+  --accent-soft: rgba(227, 6, 17, 0.09);
+  --fg-soft: rgba(16, 16, 20, 0.05);
+
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --fs-h1: 26px;
+  --fs-h2: 20px;
+  --fs-h3: 16px;
+  --fs-body: 15px;
+  --fs-meta: 12px;
+
+  --radius-card: 18px;
+  --radius-pill: 999px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
+body {
+  background: radial-gradient(60% 80% at 50% 0%, rgba(227,6,17,0.05) 0%, var(--bg) 60%);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.stage { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.caption { display: none; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+.screen {
+  position: relative;
+  width: min(390px, 100vw);
+  height: min(844px, 100vh);
+  background: var(--bg);
+  border-radius: 44px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 28px 60px -12px rgba(0,0,0,0.18), 0 8px 20px -8px rgba(0,0,0,0.12);
+}
+html[data-auto-designer-preview-device="tablet"] .screen { width: min(834px, 100vw); height: min(1112px, 100vh); border-radius: 32px; }
+html[data-auto-designer-preview-device="desktop"] .screen { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+
+.statusbar {
+  flex: 0 0 54px; padding: 14px 26px 0;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  font-size: 15px; font-weight: 600; color: var(--fg); letter-spacing: -0.01em;
+}
+.statusbar .right { display: inline-flex; align-items: center; gap: 6px; }
+.statusbar svg { width: 17px; height: 11px; fill: var(--fg); }
+.statusbar .battery { width: 25px; }
+
+.content { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 8px 0 28px; }
+.content::-webkit-scrollbar { display: none; }
+
+.home-indicator { flex: 0 0 28px; position: relative; }
+.home-indicator::after {
+  content: ''; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 134px; height: 5px; background: var(--fg); border-radius: 999px; opacity: 0.85;
+}
+
+.pad { padding-inline: 20px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.header { padding: 8px 20px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.header h1 { font-family: var(--font-display); font-weight: 740; font-size: var(--fs-h1); letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.header .icon-btn {
+  width: 36px; height: 36px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--border); display: grid; place-items: center; color: var(--fg);
+}
+.header .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.greeting { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.h2 { font-family: var(--font-display); font-weight: 740; font-size: var(--fs-h2); letter-spacing: -0.015em; line-height: 1.2; margin: 0; }
+.h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.3; margin: 0; }
+.meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--muted); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; }
+
+/* hero — тёмная карта капитала */
+.hero {
+  background: var(--dark); color: #fff; border: 0; border-radius: 22px; padding: 20px;
+}
+.hero .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
+.hero .balance { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 36px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 2px; }
+.hero .sub { color: rgba(255,255,255,0.72); font-size: 13px; }
+.hero .sub b { color: #fff; font-weight: 600; }
+
+.alloc { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin: 16px 0 10px; background: rgba(255,255,255,0.14); }
+.alloc span, .strat .bar span { display: block; height: 100%; }
+.a-dep { background: #C9C9D2; }
+.a-ofz { background: #7C7C88; }
+.a-cfa { background: var(--accent); }
+
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend .li { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: rgba(255,255,255,0.82); }
+.legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+.legend .dot.dep { background: #C9C9D2; }
+.legend .dot.ofz { background: #7C7C88; }
+.legend .dot.cfa { background: var(--accent); }
+
+.hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.btn-primary {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 14px 10px;
+  background: var(--accent); color: #fff; border: 0; border-radius: 14px;
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.btn-ghost-dark {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 14px 10px;
+  background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.34); border-radius: 14px;
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn-secondary {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 14px 20px;
+  background: transparent; color: var(--fg); border: 1px solid var(--border); border-radius: 14px;
+  font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+}
+
+.list-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.list-row:first-child { border-top: 0; }
+.list-row .ic {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--fg-soft);
+  border: 1px solid var(--border); display: grid; place-items: center; color: var(--graphite);
+}
+.list-row .ic svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.list-row .body .title { font-size: 15px; font-weight: 500; line-height: 1.4; }
+.list-row .body .sub { color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.list-row .val { text-align: right; }
+.list-row .val .sum { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+.list-row .val .rate { color: var(--muted); font-size: 12px; font-family: var(--font-mono); }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+  background: var(--accent-soft); color: var(--accent); border-radius: 999px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.pill.grey { background: var(--fg-soft); color: #4E4E58; }
+.pill.dark { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
+.tag { display: inline-flex; padding: 3px 9px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+
+.tabbar {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(var(--tabs, 3), 1fr);
+  padding: 8px 16px 0; border-top: 1px solid var(--border);
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(20px);
+}
+.tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; color: var(--muted); font-size: 12px; letter-spacing: 0.01em; border: 0; background: none; cursor: pointer; font-family: inherit; }
+.tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.tab.active { color: var(--fg); font-weight: 600; }
+.tab.active svg { stroke-width: 2; }
+
+/* screens switching */
+.page { display: none; }
+.page.active { display: block; }
+.app.hide-tabs .tabbar { display: none; }
+
+.nav-back {
+  display: inline-flex; align-items: center; gap: 8px; background: none; border: 0;
+  font: inherit; font-size: 15px; font-weight: 500; color: var(--fg); cursor: pointer; padding: 6px 0;
+}
+.nav-back svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+/* strategy cards */
+.strat { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; cursor: pointer; }
+.strat.active { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.strat .name { font-weight: 740; font-size: 17px; font-family: var(--font-display); }
+.strat .desc { color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
+.strat .bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; }
+.strat .bar span { display: block; height: 100%; }
+.strat .nums { display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.pick { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border); background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--fg); cursor: pointer; }
+.strat.active .pick { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* form */
+.field { margin: 0; }
+.field label { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.field .input-wrap { display: flex; align-items: baseline; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+.field input { border: 0; outline: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 600; width: 100%; color: var(--fg); background: transparent; }
+.field .cur { font-family: var(--font-mono); font-size: 20px; color: var(--muted); }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.quick button { min-height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-family: var(--font-mono); font-size: 13px; color: var(--fg); cursor: pointer; }
+.quick button.active { border-color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--fg); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg button { min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; padding: 6px 10px; }
+.seg button.active { border-color: var(--fg); color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--fg); }
+
+.split { display: grid; gap: 8px; }
+.split .srow { display: grid; grid-template-columns: 10px 1fr 96px; align-items: center; gap: 10px; font-size: 14px; }
+.split .sdot { width: 10px; height: 10px; border-radius: 3px; }
+.split .sval { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--graphite); text-align: right; }
+
+.note { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.note b { color: var(--fg); font-weight: 600; }
+
+/* toast */
+.toast {
+  position: absolute; left: 20px; right: 20px; bottom: 46px;
+  background: var(--dark); color: #fff; border-radius: 14px; padding: 14px 16px;
+  font-size: 13.5px; line-height: 1.4; display: none; z-index: 30;
+  box-shadow: 0 12px 30px -8px rgba(0,0,0,0.4);
+}
+.toast.show { display: block; }
+
+.progress { height: 8px; background: rgba(255,255,255,0.24); border-radius: 999px; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: #fff; }
+
+/* detail rows */
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; padding: 11px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.kv:first-child { border-top: 0; }
+.kv .k { color: var(--muted); }
+.kv .v { font-weight: 500; text-align: right; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="caption"><strong>МТС Капитал</strong> · интерактивный прототип</div>
+
+  <div class="screen app" id="app" data-od-id="screen">
+    <div class="statusbar">
+      <span class="num">9:41</span>
+      <span class="right">
+        <svg viewBox="0 0 17 11" aria-hidden><rect x="0" y="7" width="3" height="4" rx="0.6"/><rect x="4" y="5" width="3" height="6" rx="0.6"/><rect x="8" y="3" width="3" height="8" rx="0.6"/><rect x="12" y="0" width="3" height="11" rx="0.6"/></svg>
+        <svg viewBox="0 0 17 11" aria-hidden><path d="M8.5 1.5C5.5 1.5 2.7 2.6 0.5 4.6L2 6.1C3.8 4.5 6.1 3.6 8.5 3.6c2.4 0 4.7 0.9 6.5 2.5l1.5-1.5c-2.2-2-5-3.1-8-3.1zM3.5 7.6L5 9.1c1-0.9 2.2-1.4 3.5-1.4 1.3 0 2.5 0.5 3.5 1.4l1.5-1.5c-1.4-1.3-3.1-2-5-2-1.9 0-3.6 0.7-5 2zM6.5 10.6l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8s-1.5 0.3-2 0.8z"/></svg>
+        <svg class="battery" viewBox="0 0 25 11" aria-hidden><rect x="0.5" y="0.5" width="21" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-opacity="0.45"/><rect x="22" y="3.5" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/><rect x="2" y="2" width="18" height="7" rx="1.4"/></svg>
+      </span>
+    </div>
+
+    <main class="content" data-od-id="content">
+
+      <!-- ═══ ЭКРАН 1 · КАПИТАЛ ═══ -->
+      <section class="page active" id="page-home" data-od-id="home">
+        <div class="header">
+          <div>
+            <p class="greeting">Мой капитал · цель «Квартира»</p>
+            <h1>Инвестиции и накопления</h1>
+          </div>
+          <button class="icon-btn" aria-label="Настройки" onclick="toast('Настройки портфеля — в следующей итерации')">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+        </div>
+
+        <div class="pad stack">
+          <div class="hero card" data-od-id="hero-card">
+            <span class="label">Всего в капитале</span>
+            <div class="balance num" id="hero-balance">847 320 ₽</div>
+            <div class="sub"><b class="num" id="hero-gain">+14 890 ₽</b> за 30 дней · прогноз <b class="num">16,8%</b> годовых — не обещание</div>
+            <div class="alloc" aria-hidden="true">
+              <span class="a-dep" id="bar-dep" style="width:40%"></span>
+              <span class="a-ofz" id="bar-ofz" style="width:40%"></span>
+              <span class="a-cfa" id="bar-cfa" style="width:20%"></span>
+            </div>
+            <div class="legend">
+              <span class="li"><span class="dot dep"></span>Вклад · <span class="num" id="lg-dep">40%</span></span>
+              <span class="li"><span class="dot ofz"></span>ОФЗ · <span class="num" id="lg-ofz">40%</span></span>
+              <span class="li"><span class="dot cfa"></span>ЦФА · <span class="num" id="lg-cfa">20%</span></span>
+            </div>
+            <div class="hero-actions">
+              <button class="btn-primary" onclick="go('topup')">Пополнить</button>
+              <button class="btn-ghost-dark" onclick="go('cashback')">Кешбэк <span class="num" id="btn-cashback">3 412 ₽</span></button>
+            </div>
+          </div>
+
+          <div class="card" data-od-id="positions">
+            <div class="row-between" style="margin-bottom:6px;">
+              <p class="h3" style="margin:0">Состав портфеля</p>
+              <button class="pill grey" onclick="go('strategy')">Стратегия «Баланс»</button>
+            </div>
+
+            <div class="list-row" onclick="toast('Вклад «МТС Специальный»: ставка фиксирована договором, застрахован АСВ до 1,4 млн ₽')" role="button" tabindex="0">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 10 12 4l9 6"/><path d="M5 10v9h14v-9"/><path d="M9 19v-5h6v5"/></svg></div>
+              <div class="body">
+                <div class="title">Вклад «МТС Специальный»</div>
+                <div class="sub">12 мес · до погашения 214 дней · <span class="tag">АСВ</span></div>
+              </div>
+              <div class="val"><div class="sum num" id="pos-dep">338 928 ₽</div><div class="rate">16,4% годовых</div></div>
+            </div>
+
+            <div class="list-row" onclick="toast('Портфель ОФЗ «Ежемесячные выплаты»: облигации Минфина, купон — ежемесячно')" role="button" tabindex="0">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18V7"/><path d="M4 12c3-3.5 6 3.5 9 0s5-2 7-1"/><path d="M4 18h16"/></svg></div>
+              <div class="body">
+                <div class="title">ОФЗ «Ежемесячные выплаты»</div>
+                <div class="sub">облигации Минфина · через МТС Инвестиции</div>
+              </div>
+              <div class="val"><div class="sum num" id="pos-ofz">338 928 ₽</div><div class="rate">15,2% годовых</div></div>
+            </div>
+
+            <div class="list-row" onclick="go('cfa-detail')" role="button" tabindex="0">
+              <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M9 10.5h6"/><path d="M9 13.5h6"/></svg></div>
+              <div class="body">
+                <div class="title">ЦФА · 3 выпуска</div>
+                <div class="sub">МТС Банк, АФК «Система», Сегежа · <span class="pill">А+ · зелёная зона</span></div>
+              </div>
+              <div class="val"><div class="sum num" id="pos-cfa">169 464 ₽</div><div class="rate">17,8% годовых</div></div>
+            </div>
+          </div>
+
+          <p class="note" data-od-id="disclaimer">Вкладовая часть застрахована АСВ до 1,4 млн ₽. Доходность ОФЗ и ЦФА не гарантируется; ЦФА не застрахованы. Прогноз доходности — взвешенная оценка, а не обязательство банка. <b>Демо-данные, продуктовая концепция.</b></p>
+        </div>
+      </section>
+
+      <!-- ═══ ЭКРАН 2 · СТРАТЕГИЯ ═══ -->
+      <section class="page" id="page-strategy" data-od-id="strategy">
+        <div class="header">
+          <div>
+            <p class="greeting">Профиль риска</p>
+            <h1>Стратегия</h1>
+          </div>
+        </div>
+        <div class="pad stack">
+          <p class="note" style="margin:0">Новые деньги распределятся между вкладом (надёжность), ОФЗ Минфина (ликвидность) и ЦФА топ-эмитентов (премия к ставке). Состав можно менять в любой момент — перераспределение идёт из <b>новых пополнений</b>, без продажи текущих позиций.</p>
+
+          <div class="strat" data-strat="pillow" data-od-id="strat-pillow">
+            <div class="row-between"><span class="name">Подушка</span><span class="pill grey">минимальный риск</span></div>
+            <p class="desc">Максимум вклада под страховку АСВ, немного ликвидных ОФЗ, символическая ставка на ЦФА.</p>
+            <div class="bar"><span class="a-dep" style="width:70%"></span><span class="a-ofz" style="width:20%"></span><span class="a-cfa" style="width:10%"></span></div>
+            <div class="nums"><span>70% вклад</span><span>20% ОФЗ</span><span>10% ЦФА</span></div>
+            <div class="row-between" style="margin-top:12px;"><span class="note">Прогноз ~15,9% годовых</span><button class="pick" onclick="pickStrat('pillow')">Выбрать</button></div>
+          </div>
+
+          <div class="strat active" data-strat="balance" data-od-id="strat-balance">
+            <div class="row-between"><span class="name">Баланс</span><span class="pill grey">рекомендуем</span></div>
+            <p class="desc">Половина под АСВ, треть — в ликвидные ОФЗ, пятая часть — в ЦФА с рейтингом от А+.</p>
+            <div class="bar"><span class="a-dep" style="width:40%"></span><span class="a-ofz" style="width:40%"></span><span class="a-cfa" style="width:20%"></span></div>
+            <div class="nums"><span>40% вклад</span><span>40% ОФЗ</span><span>20% ЦФА</span></div>
+            <div class="row-between" style="margin-top:12px;"><span class="note">Прогноз ~16,8% годовых</span><button class="pick" onclick="pickStrat('balance')">Оставить</button></div>
+          </div>
+
+          <div class="strat" data-strat="growth" data-od-id="strat-growth">
+            <div class="row-between"><span class="name">Рост</span><span class="pill grey">повышенный риск</span></div>
+            <p class="desc">Меньше вклада, больше ЦФА: премия к ключевой ставке, но без страховки и без выхода до погашения.</p>
+            <div class="bar"><span class="a-dep" style="width:20%"></span><span class="a-ofz" style="width:40%"></span><span class="a-cfa" style="width:40%"></span></div>
+            <div class="nums"><span>20% вклад</span><span>40% ОФЗ</span><span>40% ЦФА</span></div>
+            <div class="row-between" style="margin-top:12px;"><span class="note">Прогноз ~17,4% годовых</span><button class="pick" onclick="pickStrat('growth')">Выбрать</button></div>
+          </div>
+
+          <p class="note">Лимит для неквалифицированных инвесторов: ЦФА с рейтингом ниже А+ — до 600 000 ₽ в год. «Зелёная зона» (А+ и выше) — без ограничений. <b>Демо-данные.</b></p>
+        </div>
+      </section>
+
+      <!-- ═══ ЭКРАН 3 · ПОПОЛНЕНИЕ ═══ -->
+      <section class="page" id="page-topup" data-od-id="topup">
+        <div class="header">
+          <button class="nav-back" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Капитал</button>
+        </div>
+        <div class="pad stack">
+          <h2 class="h2" style="margin:0">Пополнить капитал</h2>
+
+          <div class="field">
+            <label for="amount">Сумма новых денег</label>
+            <div class="input-wrap"><input id="amount" inputmode="numeric" value="50 000" aria-label="Сумма пополнения в рублях"><span class="cur">₽</span></div>
+            <div class="quick">
+              <button onclick="setAmount(10000)">10 000</button>
+              <button onclick="setAmount(50000)">50 000</button>
+              <button onclick="setAmount(100000)">100 000</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Источник</label>
+            <div class="seg" id="src">
+              <button class="active" onclick="setSrc(this, 'card')">Карта другого банка<br><span class="note">новые деньги</span></button>
+              <button onclick="setSrc(this, 'account')">МТС Счёт · 15,5%<br><span class="note">внутренний перевод</span></button>
+            </div>
+          </div>
+
+          <div class="card" data-od-id="split-preview">
+            <p class="h3" style="margin:0 0 10px">Распределение по стратегии «<span id="split-name">Баланс</span>»</p>
+            <div class="split">
+              <div class="srow"><span class="sdot" style="background:#C9C9D2"></span><span>Вклад «МТС Специальный» · 16,4%</span><span class="sval" id="sp-dep">20 000 ₽</span></div>
+              <div class="srow"><span class="sdot" style="background:#7C7C88"></span><span>ОФЗ «Ежемесячные выплаты» · 15,2%</span><span class="sval" id="sp-ofz">20 000 ₽</span></div>
+              <div class="srow"><span class="sdot" style="background:var(--accent)"></span><span>ЦФА зелёной зоны · 17,8%</span><span class="sval" id="sp-cfa">10 000 ₽</span></div>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="doTopup()">Пополнить и распределить</button>
+          <p class="note">ОФЗ-часть исполняется на бирже через МТС Инвестиции (комиссия 0,04% по Смарт Подписке), ЦФА-часть — ближайшие выпуски зелёной зоны; если выпуск не состоится, деньги вернутся на МТС Счёт. <b>Демо-данные.</b></p>
+        </div>
+      </section>
+
+      <!-- ═══ ЭКРАН 4 · КЕШБЭК → ЦФА ═══ -->
+      <section class="page" id="page-cashback" data-od-id="cashback">
+        <div class="header">
+          <div>
+            <p class="greeting">МТС Выгода</p>
+            <h1>Кешбэк в капитал</h1>
+          </div>
+        </div>
+        <div class="pad stack">
+          <div class="hero card">
+            <span class="label">Доступно к обмену</span>
+            <div class="balance num" id="cb-available">3 412 ₽</div>
+            <div class="sub">бонусы МТС Выгода · курс 1 бонус = 1 ₽</div>
+            <div style="margin-top:16px;">
+              <div class="row-between" style="margin-bottom:8px;">
+                <span class="sub">Накопитель до первого ЦФА</span>
+                <span class="sub"><b class="num" id="cb-saver">640</b> / 1 000 ₽</span>
+              </div>
+              <div class="progress"><span id="cb-progress" style="width:64%"></span></div>
+            </div>
+            <div class="hero-actions" style="grid-template-columns:1fr;">
+              <button class="btn-primary" id="cb-btn" onclick="exchange()">Обменять 360 ₽ и купить первый ЦФА</button>
+            </div>
+          </div>
+
+          <div class="card" data-od-id="cb-issue">
+            <div class="row-between" style="margin-bottom:6px;"><p class="h3" style="margin:0">Куда попадут деньги</p><span class="pill">А+ · зелёная зона</span></div>
+            <div class="kv">
+              <span class="k">Выпуск</span><span class="v">МТС Банк · 3 месяца</span>
+              <span class="k">Ставка</span><span class="v">17,5% годовых — не гарантирована</span>
+              <span class="k">Погашение</span><span class="v num">01.03.2027 → автореинвест</span>
+            </div>
+            <p class="note" style="margin:10px 0 0;">После погашения сумма и доход по умолчанию реинвестируются в ближайший выпуск зелёной зоны — капитал растёт сам.</p>
+          </div>
+
+          <div class="card" data-od-id="cb-history">
+            <p class="h3" style="margin:0 0 8px">Как это работает</p>
+            <p class="note" style="margin:0">Бонусы, которые сгорели бы через 30 дней, превращаются в рабочий актив. НДФЛ 13% банк удержит при выплате дохода — в момент обмена налога нет. Обмен необратим: бонусы вернуться уже не смогут. <b>Демо-данные.</b></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ ЭКРАН 5 · ПОЗИЦИЯ ЦФА ═══ -->
+      <section class="page" id="page-cfa-detail" data-od-id="cfa-detail">
+        <div class="header">
+          <button class="nav-back" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Капитал</button>
+        </div>
+        <div class="pad stack">
+          <div class="row-between">
+            <h2 class="h2" style="margin:0">ЦФА МТС Банка</h2>
+            <span class="pill">А+ · зелёная зона</span>
+          </div>
+
+          <div class="hero card">
+            <span class="label">В позициях · 2 выпуска</span>
+            <div class="balance num">96 500 ₽</div>
+            <div class="sub">ставка <b>17,5%</b> годовых · накопленный доход <b class="num">+1 412 ₽</b></div>
+            <div class="hero-actions" style="grid-template-columns:1fr 1fr;">
+              <button class="btn-primary" onclick="toast('Заявка на докупку принята — исполнение в ближайшем выпуске')">Докупить</button>
+              <button class="btn-ghost-dark" onclick="toast('Окно ликвидности: выкуп банком по цене −1,5% доступен с 30-го дня владения')">Окно выхода</button>
+            </div>
+          </div>
+
+          <div class="card" data-od-id="cfa-terms">
+            <p class="h3" style="margin:0 0 6px">Условия выпуска</p>
+            <div class="kv">
+              <span class="k">Эмитент</span><span class="v">ПАО «МТС-Банк» · рейтинг А+ (НКР)</span>
+              <span class="k">Погашение</span><span class="v num">01.03.2027</span>
+              <span class="k">Выплата дохода</span><span class="v">в конце срока · НДФЛ 13% удержит банк</span>
+              <span class="k">Досрочная продажа</span><span class="v">окно ликвидности с 30-го дня, дисконт 1,5%</span>
+              <span class="k">Страховка АСВ</span><span class="v">нет — это не вклад</span>
+            </div>
+          </div>
+
+          <div class="card" data-od-id="cfa-risk">
+            <p class="h3" style="margin:0 0 8px">Что если эмитент не заплатит?</p>
+            <p class="note" style="margin:0">ЦФА — долг эмитента, а не банка. При просрочке: (1) уведомление в приложение в день события, (2) порядок действий из разделов 11–12 решения о выпуске, (3) статистика всех выпусков витрины, включая дефолты и реструктуризации, публична. Мы показываем её прямо здесь — до покупки, а не после.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="tabbar" style="--tabs: 3;" id="tabbar" data-od-id="tabbar">
+      <button class="tab active" data-tab="home" onclick="go('home')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6l4-3 4 3v2"/><path d="M8 13h8"/></svg>
+        Капитал
+      </button>
+      <button class="tab" data-tab="strategy" onclick="go('strategy')">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-6 3 4 5-8"/></svg>
+        Стратегия
+      </button>
+      <button class="tab" data-tab="cashback" onclick="go('cashback')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M15.5 9.5c-.6-1-1.9-1.5-3.5-1.5-1.9 0-3 .8-3 2s1.1 1.8 3 2 3 .8 3 2-1.1 2-3 2c-1.6 0-2.9-.5-3.5-1.5"/></svg>
+        Награды
+      </button>
+    </nav>
+
+    <div class="home-indicator" aria-hidden></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var state = {
+    balance: 847320,
+    cashback: 3412,
+    saver: 640,
+    strategy: 'balance',
+    allocs: { pillow: [70, 20, 10], balance: [40, 40, 20], growth: [20, 40, 40] },
+    names: { pillow: 'Подушка', balance: 'Баланс', growth: 'Рост' }
+  };
+  var amount = 50000;
+
+  function fmt(n) { return n.toLocaleString('ru-RU') + ' ₽'; }
+  function $(id) { return document.getElementById(id); }
+
+  function render() {
+    var a = state.allocs[state.strategy];
+    $('hero-balance').textContent = fmt(state.balance);
+    $('bar-dep').style.width = a[0] + '%';
+    $('bar-ofz').style.width = a[1] + '%';
+    $('bar-cfa').style.width = a[2] + '%';
+    $('lg-dep').textContent = a[0] + '%';
+    $('lg-ofz').textContent = a[1] + '%';
+    $('lg-cfa').textContent = a[2] + '%';
+    $('pos-dep').textContent = fmt(Math.round(state.balance * a[0] / 100));
+    $('pos-ofz').textContent = fmt(Math.round(state.balance * a[1] / 100));
+    $('pos-cfa').textContent = fmt(Math.round(state.balance * a[2] / 100));
+    $('btn-cashback').textContent = fmt(state.cashback);
+    $('cb-available').textContent = fmt(state.cashback);
+    $('cb-saver').textContent = state.saver;
+    $('cb-progress').style.width = Math.min(100, state.saver / 10) + '%';
+    $('split-name').textContent = state.names[state.strategy];
+    $('sp-dep').textContent = fmt(Math.round(amount * a[0] / 100));
+    $('sp-ofz').textContent = fmt(Math.round(amount * a[1] / 100));
+    $('sp-cfa').textContent = fmt(Math.round(amount * a[2] / 100));
+    var btn = $('cb-btn');
+    var need = Math.max(0, 1000 - state.saver);
+    if (state.saver >= 1000) { btn.textContent = 'Обменять 1 000 ₽ и купить ЦФА'; }
+    else { btn.textContent = 'Обменять ' + fmt(need) + ' и купить первый ЦФА'; }
+    btn.disabled = state.cashback < need;
+    btn.style.opacity = state.cashback < need ? 0.5 : 1;
+    var qb = document.querySelectorAll('.quick button');
+    for (var i = 0; i < qb.length; i++) {
+      var v = parseInt((qb[i].textContent || '').replace(/\s/g, ''), 10);
+      qb[i].classList.toggle('active', v === amount);
+    }
+  }
+
+  var tabs = { home: 'home', strategy: 'strategy', cashback: 'cashback', topup: 'home', 'cfa-detail': 'home' };
+  var hideTabs = { topup: true, 'cfa-detail': true };
+
+  window.go = function (page) {
+    var pages = document.querySelectorAll('.page');
+    for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+    var el = $('page-' + (page === 'topup' ? 'topup' : page));
+    if (el) el.classList.add('active');
+    var app = $('app');
+    app.classList.toggle('hide-tabs', !!hideTabs[page]);
+    var tabEls = document.querySelectorAll('.tab');
+    for (var j = 0; j < tabEls.length; j++) {
+      tabEls[j].classList.toggle('active', tabEls[j].getAttribute('data-tab') === tabs[page]);
+    }
+    var content = document.querySelector('.content');
+    if (content) content.scrollTop = 0;
+    render();
+  };
+
+  window.pickStrat = function (key) {
+    state.strategy = key;
+    var cards = document.querySelectorAll('.strat');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.toggle('active', cards[i].getAttribute('data-strat') === key);
+    }
+    var picks = document.querySelectorAll('.strat .pick');
+    picks[0].textContent = 'Выбрать'; picks[1].textContent = 'Оставить'; picks[2].textContent = 'Выбрать';
+    render();
+    toast('Стратегия «' + state.names[key] + '» применена к новым пополнениям');
+  };
+
+  window.setAmount = function (v) {
+    amount = v;
+    $('amount').value = v.toLocaleString('ru-RU');
+    var qb = document.querySelectorAll('.quick button');
+    for (var i = 0; i < qb.length; i++) qb[i].classList.remove('active');
+    render();
+  };
+
+  window.setSrc = function (btn) {
+    var seg = $('src').querySelectorAll('button');
+    for (var i = 0; i < seg.length; i++) seg[i].classList.remove('active');
+    btn.classList.add('active');
+  };
+
+  window.doTopup = function () {
+    state.balance += amount;
+    var a = state.allocs[state.strategy];
+    go('home');
+    toast('+' + fmt(amount) + ' распределено: ' + a[0] + '% вклад · ' + a[1] + '% ОФЗ · ' + a[2] + '% ЦФА');
+  };
+
+  window.exchange = function () {
+    var need = Math.max(0, 1000 - state.saver);
+    if (state.cashback < need) return;
+    state.cashback -= need;
+    state.saver = 0;
+    state.balance += 1000;
+    render();
+    toast('Первый ЦФА куплен: МТС Банк, 17,5%, погашение 01.03.2027. Дальше — автореинвест.');
+  };
+
+  var toastTimer = null;
+  window.toast = function (msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 4200);
+  };
+
+  $('amount').addEventListener('input', function () {
+    var v = parseInt(this.value.replace(/\D/g, ''), 10);
+    amount = isNaN(v) ? 0 : v;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
