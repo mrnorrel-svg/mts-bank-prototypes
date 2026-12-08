@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототипы МТС Банка</title>
+<style>
+  :root {
+    --bg: #F2F3F7; --surface: #FFFFFF; --fg: #1D2023; --muted: #626C77; --border: #DDE1E7; --r: 16px;
+    --font: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px;
+    display: grid; place-items: center;
+    background: var(--bg); color: var(--fg);
+    font: 400 16px/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { width: min(480px, 100%); }
+  h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+  p { margin: 0 0 20px; color: var(--muted); }
+  a.item {
+    display: block; padding: 18px 20px;
+    background: var(--surface); border-radius: var(--r);
+    color: inherit; text-decoration: none;
+  }
+  a.item:hover { box-shadow: inset 0 0 0 1px var(--border); }
+  a.item:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .item strong { display: block; font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .item span { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Прототипы МТС Банка</h1>
+  <p>Интерактивные макеты экранов. Данные внутри макетов демонстрационные.</p>
+  <a class="item" href="cfa/">
+    <strong>Витрина ЦФА</strong>
+    <span>Цифровые финансовые активы: эмитенты, выпуски, ставка, рейтинг и срок обращения</span>
+  </a>
+</main>
+</body>
+</html>
