@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #111110;
+    --bg-subtle: #191918;
+    --surface: #1e1e1d;
+    --surface-raised: #252524;
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.12);
+    --accent: #c89b6c;
+    --accent-dim: rgba(200,155,108,0.15);
+    --text: #e8e6e3;
+    --text-secondary: rgba(232,230,227,0.6);
+    --text-tertiary: rgba(232,230,227,0.32);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.25);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.45), 0 4px 12px rgba(0,0,0,0.3);
+    --shadow-drag: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1.5px var(--accent);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+    --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", "Fira Code", "JetBrains Mono", "Cascadia Code", monospace;
+    --note-bg: #2a2520;
+    --note-border: rgba(200,155,108,0.2);
+    --transition-fast: 120ms cubic-bezier(0.25, 0.1, 0.25, 1);
+    --transition-normal: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: var(--font-sans);
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* grain overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 512px 512px;
+    mix-blend-mode: overlay;
+  }
+
+  /* ===== canvas viewport ===== */
+  .canvas-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+  }
+  .canvas-viewport.panning { cursor: grabbing; }
+
+  .canvas-world {
+    position: absolute;
+    left: 0; top: 0;
+    width: 20000px; height: 20000px;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  /* ===== dot grid ===== */
+  .canvas-viewport {
+    --grid-color: rgba(255,255,255,0.04);
+  }
+
+  /* ===== draggable elements ===== */
+  .canvas-el {
+    position: absolute;
+    cursor: grab;
+    transition: box-shadow var(--transition-normal), transform var(--transition-fast);
+  }
+  .canvas-el:hover { z-index: 10; }
+  .canvas-el.dragging {
+    cursor: grabbing;
+    z-index: 999;
+    box-shadow: var(--shadow-drag) !important;
+    transform: scale(1.01);
+    transition: none;
+  }
+
+  /* ===== section header ===== */
+  .section-header {
+    position: absolute;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .section-header .section-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    opacity: 0.8;
+  }
+  .section-header .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+  .section-header .section-line {
+    flex: none;
+    width: 48px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+    opacity: 0.3;
+  }
+
+  /* ===== title ===== */
+  .canvas-title {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+
+  /* ===== text block ===== */
+  .canvas-text {
+    position: absolute;
+    line-height: 1.7;
+    letter-spacing: 0.005em;
+    color: var(--text-secondary);
+    min-width: 200px;
+    max-width: 560px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ===== tag ===== */
+  .canvas-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+    white-space: nowrap;
+  }
+  .canvas-tag:hover {
+    border-color: var(--border-hover);
+    background: var(--surface-raised);
+  }
+  .canvas-tag .tag-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ===== context card ===== */
+  .context-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    min-width: 220px;
+    transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  }
+  .context-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+  .context-card .card-head {
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .context-card .card-head .head-indicator {
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .context-card .card-head h3 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+  .context-card .card-content {
+    padding: 0 20px 20px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+  .context-card .card-content ul {
+    list-style: none;
+    padding: 0;
+  }
+  .context-card .card-content li {
+    padding: 4px 0;
+    padding-left: 12px;
+    position: relative;
+  }
+  .context-card .card-content li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 11px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+
+  /* ===== design system card ===== */
+  .ds-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  }
+  .ds-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+  .ds-card .ds-head {
+    padding: 16px 20px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+  .ds-card .ds-body {
+    padding: 0 20px 20px;
+  }
+
+  /* color type */
+  .ds-card .color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 8px;
+  }
+  .ds-card .color-chip {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    position: relative;
+    transition: transform var(--transition-fast);
+  }
+  .ds-card .color-chip:hover { transform: scale(1.08); }
+  .ds-card .color-chip .chip-label {
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  /* typography type */
+  .ds-card .type-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ds-card .type-row {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .ds-card .type-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    min-width: 36px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .ds-card .type-sample {
+    color: var(--text);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ===== color swatch (standalone) ===== */
+  .color-swatch-group {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 20px;
+  }
+  .swatch-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.08);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  .swatch-circle:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-md);
+  }
+  .swatch-name {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+  .swatch-hex {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    text-align: center;
+  }
+
+  /* ===== type sample (standalone) ===== */
+  .type-sample-group {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 400px;
+  }
+  .type-sample-row {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+  }
+  .type-sample-meta {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    min-width: 48px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+  }
+  .type-sample-text {
+    color: var(--text);
+    line-height: 1.25;
+  }
+
+  /* ===== note (sticky) ===== */
+  .canvas-note {
+    background: var(--note-bg);
+    border: 1px solid var(--note-border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    min-width: 200px;
+    max-width: 300px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition-normal), transform var(--transition-fast);
+  }
+  .canvas-note:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .canvas-note .note-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.7;
+    margin-bottom: 8px;
+  }
+  .canvas-note .note-body {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  /* ===== design page ===== */
+  .design-page {
+    background: #fff;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    transition: box-shadow var(--transition-normal);
+  }
+  .design-page:hover {
+    box-shadow: 0 16px 56px rgba(0,0,0,0.5), 0 6px 16px rgba(0,0,0,0.35);
+  }
+  .design-page .page-content {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .page-label {
+    position: absolute;
+    bottom: -32px;
+    left: 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-label .label-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    opacity: 0.6;
+  }
+
+  /* ===== diagram ===== */
+  .canvas-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .canvas-diagram .diagram-content {
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+  }
+
+  /* ===== zoom controls ===== */
+  .zoom-controls {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    z-index: 100;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .zoom-btn {
+    width: 36px; height: 36px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+  .zoom-btn:hover {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+  }
+  .zoom-btn:active {
+    background: rgba(255,255,255,0.03);
+  }
+  .zoom-label {
+    min-width: 50px; height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  /* ===== coord indicator ===== */
+  .coord-indicator {
+    position: fixed;
+    bottom: 28px; left: 24px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary);
+    z-index: 100;
+    padding: 4px 10px;
+    background: rgba(17,17,16,0.85);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* ===== keyboard hint ===== */
+  .kbd-hint {
+    position: fixed;
+    top: 20px; right: 24px;
+    z-index: 100;
+    font-size: 10px;
+    color: var(--text-tertiary);
+    display: flex;
+    gap: 12px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .canvas-viewport:hover ~ .kbd-hint { opacity: 1; }
+  .kbd-hint kbd {
+    font-family: var(--font-mono);
+    padding: 2px 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 10px;
+  }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+<style>
+  .mtsk {
+    --bg: #F2F2F5; --surface: #FFFFFF; --ink: #101014; --fg: #101014;
+    --muted: #61616A; --border: #E5E5EA; --accent: #E30611; --dark: #0E0E12;
+    --graphite: #5B5B66;
+    --accent-soft: rgba(227, 6, 17, 0.09); --fg-soft: rgba(16, 16, 20, 0.05);
+    --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --fs-h1: 26px; --fs-h2: 20px; --fs-h3: 16px; --fs-body: 15px; --fs-meta: 12px;
+    --radius-card: 18px; --radius-pill: 999px;
+    width: 100%; height: 100%;
+    background: var(--bg); color: var(--fg);
+    display: flex; flex-direction: column; overflow: hidden;
+    font-family: var(--font-body); font-size: var(--fs-body); line-height: 1.4;
+    -webkit-font-smoothing: antialiased; text-align: left;
+  }
+.mtsk :root {
+  --bg: #F2F2F5;
+  --surface: #FFFFFF;
+  --ink: #101014;
+  --fg: #101014;
+  --muted: #61616A;
+  --border: #E5E5EA;
+  --accent: #E30611;
+  --dark: #0E0E12;
+  --graphite: #5B5B66;
+
+  --accent-soft: rgba(227, 6, 17, 0.09);
+  --fg-soft: rgba(16, 16, 20, 0.05);
+
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --fs-h1: 26px;
+  --fs-h2: 20px;
+  --fs-h3: 16px;
+  --fs-body: 15px;
+  --fs-meta: 12px;
+
+  --radius-card: 18px;
+  --radius-pill: 999px;
+}
+.mtsk *, .mtsk *::before, .mtsk *::after { box-sizing: border-box; }
+.mtsk html, .mtsk body { margin: 0; padding: 0; width: 100%; height: 100%; }
+.mtsk body {
+  background: radial-gradient(60% 80% at 50% 0%, rgba(227,6,17,0.05) 0%, var(--bg) 60%);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.mtsk .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.mtsk .caption { display: none; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mtsk {
+  position: relative;
+  width: min(390px, 100vw);
+  height: min(844px, 100vh);
+  background: var(--bg);
+  border-radius: 44px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 28px 60px -12px rgba(0,0,0,0.18), 0 8px 20px -8px rgba(0,0,0,0.12);
+}
+.mtsk html[data-auto-designer-preview-device="tablet"] .screen { width: min(834px, 100vw); height: min(1112px, 100vh); border-radius: 32px; }
+.mtsk html[data-auto-designer-preview-device="desktop"] .screen { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+.mtsk .statusbar {
+  flex: 0 0 54px; padding: 14px 26px 0;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  font-size: 15px; font-weight: 600; color: var(--fg); letter-spacing: -0.01em;
+}
+.mtsk .statusbar .right { display: inline-flex; align-items: center; gap: 6px; }
+.mtsk .statusbar svg { width: 17px; height: 11px; fill: var(--fg); }
+.mtsk .statusbar .battery { width: 25px; }
+.mtsk .content { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 8px 0 28px; }
+.mtsk .content::-webkit-scrollbar { display: none; }
+.mtsk .home-indicator { flex: 0 0 28px; position: relative; }
+.mtsk .home-indicator::after {
+  content: ''; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 134px; height: 5px; background: var(--fg); border-radius: 999px; opacity: 0.85;
+}
+.mtsk .pad { padding-inline: 20px; }
+.mtsk .stack { display: flex; flex-direction: column; gap: 16px; }
+.mtsk .row { display: flex; align-items: center; gap: 12px; }
+.mtsk .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mtsk .header { padding: 8px 20px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mtsk .header h1 { font-family: var(--font-display); font-weight: 740; font-size: var(--fs-h1); letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.mtsk .header .icon-btn {
+  width: 36px; height: 36px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--border); display: grid; place-items: center; color: var(--fg);
+}
+.mtsk .header .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.mtsk .greeting { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.mtsk .h2 { font-family: var(--font-display); font-weight: 740; font-size: var(--fs-h2); letter-spacing: -0.015em; line-height: 1.2; margin: 0; }
+.mtsk .h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.3; margin: 0; }
+.mtsk .meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--muted); }
+.mtsk .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.mtsk .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; }
+.mtsk .hero {
+  background: var(--dark); color: #fff; border: 0; border-radius: 22px; padding: 20px;
+}
+.mtsk .hero .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
+.mtsk .hero .balance { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 36px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 2px; }
+.mtsk .hero .sub { color: rgba(255,255,255,0.72); font-size: 13px; }
+.mtsk .hero .sub b { color: #fff; font-weight: 600; }
+.mtsk .alloc { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin: 16px 0 10px; background: rgba(255,255,255,0.14); }
+.mtsk .alloc span, .mtsk .strat .bar span { display: block; height: 100%; }
+.mtsk .a-dep { background: #C9C9D2; }
+.mtsk .a-ofz { background: #7C7C88; }
+.mtsk .a-cfa { background: var(--accent); }
+.mtsk .legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.mtsk .legend .li { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: rgba(255,255,255,0.82); }
+.mtsk .legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+.mtsk .legend .dot.dep { background: #C9C9D2; }
+.mtsk .legend .dot.ofz { background: #7C7C88; }
+.mtsk .legend .dot.cfa { background: var(--accent); }
+.mtsk .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.mtsk .btn-primary {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 14px 10px;
+  background: var(--accent); color: #fff; border: 0; border-radius: 14px;
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.mtsk .btn-ghost-dark {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 14px 10px;
+  background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.34); border-radius: 14px;
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.mtsk .btn-secondary {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 14px 20px;
+  background: transparent; color: var(--fg); border: 1px solid var(--border); border-radius: 14px;
+  font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+}
+.mtsk .list-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.mtsk .list-row:first-child { border-top: 0; }
+.mtsk .list-row .ic {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--fg-soft);
+  border: 1px solid var(--border); display: grid; place-items: center; color: var(--graphite);
+}
+.mtsk .list-row .ic svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.mtsk .list-row .body .title { font-size: 15px; font-weight: 500; line-height: 1.4; }
+.mtsk .list-row .body .sub { color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.mtsk .list-row .val { text-align: right; }
+.mtsk .list-row .val .sum { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+.mtsk .list-row .val .rate { color: var(--muted); font-size: 12px; font-family: var(--font-mono); }
+.mtsk .pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+  background: var(--accent-soft); color: var(--accent); border-radius: 999px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.mtsk .pill.grey { background: var(--fg-soft); color: #4E4E58; }
+.mtsk .pill.dark { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
+.mtsk .tag { display: inline-flex; padding: 3px 9px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+.mtsk .tabbar {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(var(--tabs, 3), 1fr);
+  padding: 8px 16px 0; border-top: 1px solid var(--border);
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(20px);
+}
+.mtsk .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; color: var(--muted); font-size: 12px; letter-spacing: 0.01em; border: 0; background: none; cursor: pointer; font-family: inherit; }
+.mtsk .tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.mtsk .tab.active { color: var(--fg); font-weight: 600; }
+.mtsk .tab.active svg { stroke-width: 2; }
+.mtsk .page { display: none; }
+.mtsk .page.active { display: block; }
+.mtsk .app.hide-tabs .tabbar { display: none; }
+.mtsk .nav-back {
+  display: inline-flex; align-items: center; gap: 8px; background: none; border: 0;
+  font: inherit; font-size: 15px; font-weight: 500; color: var(--fg); cursor: pointer; padding: 6px 0;
+}
+.mtsk .nav-back svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+.mtsk .strat { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; cursor: pointer; }
+.mtsk .strat.active { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.mtsk .strat .name { font-weight: 740; font-size: 17px; font-family: var(--font-display); }
+.mtsk .strat .desc { color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
+.mtsk .strat .bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; }
+.mtsk .strat .bar span { display: block; height: 100%; }
+.mtsk .strat .nums { display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.mtsk .pick { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border); background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--fg); cursor: pointer; }
+.mtsk .strat.active .pick { background: var(--ink); color: #fff; border-color: var(--ink); }
+.mtsk .field { margin: 0; }
+.mtsk .field label { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.mtsk .field .input-wrap { display: flex; align-items: baseline; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+.mtsk .field input { border: 0; outline: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 600; width: 100%; color: var(--fg); background: transparent; }
+.mtsk .field .cur { font-family: var(--font-mono); font-size: 20px; color: var(--muted); }
+.mtsk .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.mtsk .quick button { min-height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-family: var(--font-mono); font-size: 13px; color: var(--fg); cursor: pointer; }
+.mtsk .quick button.active { border-color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--fg); }
+.mtsk .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mtsk .seg button { min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; padding: 6px 10px; }
+.mtsk .seg button.active { border-color: var(--fg); color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--fg); }
+.mtsk .split { display: grid; gap: 8px; }
+.mtsk .split .srow { display: grid; grid-template-columns: 10px 1fr 96px; align-items: center; gap: 10px; font-size: 14px; }
+.mtsk .split .sdot { width: 10px; height: 10px; border-radius: 3px; }
+.mtsk .split .sval { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--graphite); text-align: right; }
+.mtsk .note { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.mtsk .note b { color: var(--fg); font-weight: 600; }
+.mtsk .toast {
+  position: absolute; left: 20px; right: 20px; bottom: 46px;
+  background: var(--dark); color: #fff; border-radius: 14px; padding: 14px 16px;
+  font-size: 13.5px; line-height: 1.4; display: none; z-index: 30;
+  box-shadow: 0 12px 30px -8px rgba(0,0,0,0.4);
+}
+.mtsk .toast.show { display: block; }
+.mtsk .progress { height: 8px; background: rgba(255,255,255,0.24); border-radius: 999px; overflow: hidden; }
+.mtsk .progress > span { display: block; height: 100%; background: #fff; }
+.mtsk .kv { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; padding: 11px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.mtsk .kv:first-child { border-top: 0; }
+.mtsk .kv .k { color: var(--muted); }
+.mtsk .kv .v { font-weight: 500; text-align: right; }
+  .mtsk .btn-primary, .mtsk .btn-ghost-dark, .mtsk .btn-secondary, .mtsk .pick, .mtsk .tab, .mtsk .quick button, .mtsk .seg button { cursor: default; }
+</style>
+</head>
+<body>
+
+<div class="canvas-viewport" id="viewport">
+  <div class="canvas-world" id="world"></div>
+</div>
+
+<div class="zoom-controls">
+  <button class="zoom-btn" id="zoomOut" aria-label="">&#8722;</button>
+  <div class="zoom-label" id="zoomLabel">100%</div>
+  <button class="zoom-btn" id="zoomIn" aria-label="">+</button>
+  <button class="zoom-btn" id="zoomReset" title="" aria-label="">&#8962;</button>
+</div>
+
+<div class="coord-indicator" id="coordIndicator">0, 0</div>
+
+<div class="kbd-hint" id="kbdHint"></div>
+
+<script>
+(() => {
+  // ═══════════════════════════════════════════════════════════
+  // LOCALIZE: instantiating agent MUST translate every value in
+  // UI_STRINGS to the user's conversation language. Machine fields
+  // (id/class/data-*) remain English.
+  // ═══════════════════════════════════════════════════════════
+  const UI_STRINGS = {
+    projectDescription: 'Локомотивный продукт МТС Банка: единый контур сбережений. Вклад под страховкой АСВ, портфель ОФЗ Минфина и ЦФА «зелёной зоны» — в одном интерфейсе, со стратегиями распределения, автореинвестом и обменом кешбэка.',
+    tags: ['Вклад + ОФЗ + ЦФА', 'Стратегии распределения', 'Кешбэк в капитал', 'Автореинвест'],
+    sections: { context: '01 КОНТЕКСТ ПРОЕКТА', designSystem: '02 ДИЗАЙН-СИСТЕМА', deliverables: '03 ЭКРАНЫ ПРОДУКТА' },
+    docTitle: 'МТС Капитал — бесконечный холст',
+    zoom: { zoomIn: 'Приблизить', zoomOut: 'Отдалить', reset: 'Сбросить вид' },
+    kbdHints: [['Scroll', 'панорама'], ['Ctrl / ⌘ + Scroll', 'масштаб'], ['Ctrl / ⌘ + Z', 'отмена']],
+  };
+
+  // Chrome strings live in UI_STRINGS too — applied here so the static HTML
+  // above carries no visible copy at all (machine-checkable invariant).
+  document.title = UI_STRINGS.docTitle;
+  document.getElementById('zoomIn').setAttribute('aria-label', UI_STRINGS.zoom.zoomIn);
+  document.getElementById('zoomOut').setAttribute('aria-label', UI_STRINGS.zoom.zoomOut);
+  document.getElementById('zoomReset').setAttribute('aria-label', UI_STRINGS.zoom.reset);
+  document.getElementById('kbdHint').innerHTML = UI_STRINGS.kbdHints
+    .map(([keys, action]) => `<span><kbd>${keys}</kbd> ${action}</span>`)
+    .join('');
+
+  const viewport = document.getElementById('viewport');
+  const world = document.getElementById('world');
+  const zoomLabel = document.getElementById('zoomLabel');
+  const coordIndicator = document.getElementById('coordIndicator');
+
+  /* ===== canvas state ===== */
+  let panX = 0, panY = 0, zoom = 1;
+  const MIN_ZOOM = 0.05, MAX_ZOOM = 8;
+
+  function updateTransform() {
+    world.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
+    zoomLabel.textContent = Math.round(zoom * 100) + '%';
+    updateGrid();
+  }
+
+  /* ===== dot grid ===== */
+  function updateGrid() {
+    const g = 40 * zoom;
+    const ox = panX % g, oy = panY % g;
+    viewport.style.backgroundImage = `radial-gradient(circle, var(--grid-color) 0.8px, transparent 0.8px)`;
+    viewport.style.backgroundSize = `${g}px ${g}px`;
+    viewport.style.backgroundPosition = `${ox}px ${oy}px`;
+  }
+
+  /* ===== panning ===== */
+  let isPanning = false, panSX, panSY;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.target === viewport || e.target === world) {
+      isPanning = true;
+      panSX = e.clientX - panX;
+      panSY = e.clientY - panY;
+      viewport.classList.add('panning');
+      viewport.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  });
+  viewport.addEventListener('pointermove', (e) => {
+    if (!isPanning) return;
+    panX = e.clientX - panSX;
+    panY = e.clientY - panSY;
+    updateTransform();
+  });
+  viewport.addEventListener('pointerup', () => {
+    isPanning = false;
+    viewport.classList.remove('panning');
+  });
+
+  /* ===== wheel: trackpad scroll = pan, pinch/ctrl+scroll = zoom ===== */
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+
+    if (e.ctrlKey || e.metaKey) {
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+      const factor = e.deltaY > 0 ? 0.95 : 1.05;
+      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+      panX = mx - wx * zoom;
+      panY = my - wy * zoom;
+    } else {
+      const hasX = Math.abs(e.deltaX) > 0.5;
+      if (hasX || Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.3) {
+        panX -= e.deltaX;
+        panY -= e.deltaY;
+      } else {
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+        const factor = e.deltaY > 0 ? 0.95 : 1.05;
+        zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+        panX = mx - wx * zoom;
+        panY = my - wy * zoom;
+      }
+    }
+    updateTransform();
+  }, { passive: false });
+
+  /* ===== zoom buttons ===== */
+  function zoomAt(factor) {
+    const r = viewport.getBoundingClientRect();
+    const cx = r.width / 2, cy = r.height / 2;
+    const wx = (cx - panX) / zoom, wy = (cy - panY) / zoom;
+    zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+    panX = cx - wx * zoom;
+    panY = cy - wy * zoom;
+    updateTransform();
+  }
+  document.getElementById('zoomIn').onclick = () => zoomAt(1.25);
+  document.getElementById('zoomOut').onclick = () => zoomAt(0.8);
+  document.getElementById('zoomReset').onclick = () => { zoom = 1; panX = 0; panY = 0; updateTransform(); };
+  document.getElementById('zoomReset').title = UI_STRINGS.zoom.reset;
+
+  /* ===== coord indicator ===== */
+  viewport.addEventListener('pointermove', (e) => {
+    if (isPanning) return;
+    const r = viewport.getBoundingClientRect();
+    coordIndicator.textContent = `${Math.round((e.clientX - r.left - panX) / zoom)}, ${Math.round((e.clientY - r.top - panY) / zoom)}`;
+  });
+
+  /* ===== touch gestures ===== */
+  let lastPinchDist = null, lastPinchCenter = null;
+
+  viewport.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      const t0 = e.touches[0], t1 = e.touches[1];
+      lastPinchDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      lastPinchCenter = { x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  viewport.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    const t0 = e.touches[0], t1 = e.touches[1];
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    const center = { x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
+    if (lastPinchDist > 0) {
+      const r = viewport.getBoundingClientRect();
+      const mx = center.x - r.left, my = center.y - r.top;
+      const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * Math.pow(dist / lastPinchDist, 0.6)));
+      panX = mx - wx * zoom;
+      panY = my - wy * zoom;
+    }
+    if (lastPinchCenter) {
+      panX += center.x - lastPinchCenter.x;
+      panY += center.y - lastPinchCenter.y;
+    }
+    lastPinchDist = dist;
+    lastPinchCenter = center;
+    updateTransform();
+  }, { passive: false });
+
+  viewport.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) { lastPinchDist = null; lastPinchCenter = null; }
+  });
+
+  /* ===== undo ===== */
+  const undoStack = [];
+  function saveUndo() {
+    const s = [];
+    world.querySelectorAll('.canvas-el').forEach(el => {
+      s.push({ id: el.id, left: el.style.left, top: el.style.top });
+    });
+    undoStack.push({ panX, panY, zoom, assets: s });
+    if (undoStack.length > 60) undoStack.shift();
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    const st = undoStack.pop();
+    panX = st.panX; panY = st.panY; zoom = st.zoom;
+    st.assets.forEach(a => {
+      const el = document.getElementById(a.id);
+      if (el) { el.style.left = a.left; el.style.top = a.top; }
+    });
+    updateTransform();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  });
+
+  /* ===== draggable ===== */
+  function makeDraggable(el) {
+    let dragging = false, sx, sy, ox, oy;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, [contenteditable]'))) return;
+      dragging = true;
+      el.classList.add('dragging');
+      saveUndo();
+      sx = e.clientX; sy = e.clientY;
+      ox = parseFloat(el.style.left); oy = parseFloat(el.style.top);
+      el.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      el.style.left = (ox + (e.clientX - sx) / zoom) + 'px';
+      el.style.top = (oy + (e.clientY - sy) / zoom) + 'px';
+    });
+    el.addEventListener('pointerup', () => {
+      if (dragging) { dragging = false; el.classList.remove('dragging'); }
+    });
+  }
+
+  /* ===== unique id ===== */
+  let _id = 0;
+  function uid(prefix) { return (prefix || 'el') + '-' + (++_id); }
+
+  /* ===== API: addSection ===== */
+  function addSection(rowY, label) {
+    const parts = label.split(' ');
+    const num = parts[0] || '';
+    const rest = parts.slice(1).join(' ');
+    const el = document.createElement('div');
+    el.className = 'section-header';
+    el.style.left = '60px';
+    el.style.top = rowY + 'px';
+    el.innerHTML = `<span class="section-line"></span><span class="section-num">${num}</span><span class="section-label">${rest}</span>`;
+    world.appendChild(el);
+    return rowY;
+  }
+
+  /* ===== API: addTitle ===== */
+  function addTitle(x, y, text, options = {}) {
+    const el = document.createElement('div');
+    el.className = 'canvas-title';
+    el.id = uid('title');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.fontSize = (options.fontSize || 48) + 'px';
+    if (options.fontWeight) el.style.fontWeight = options.fontWeight;
+    if (options.color) el.style.color = options.color;
+    if (options.maxWidth) el.style.maxWidth = options.maxWidth + 'px';
+    el.textContent = text;
+    world.appendChild(el);
+    return el;
+  }
+
+  /* ===== API: addText ===== */
+  function addText(x, y, text, options = {}) {
+    const el = document.createElement('div');
+    el.className = 'canvas-text canvas-el';
+    el.id = uid('text');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.fontSize = (options.fontSize || 14) + 'px';
+    if (options.color) el.style.color = options.color;
+    if (options.maxWidth) el.style.maxWidth = options.maxWidth + 'px';
+    el.textContent = text;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addTag ===== */
+  function addTag(x, y, label, options = {}) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('tag');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    const dotColor = options.color || 'var(--accent)';
+    el.innerHTML = `<div class="canvas-tag"><span class="tag-dot" style="background:${dotColor}"></span>${label}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addContextCard ===== */
+  function addContextCard(x, y, w, h, title, content) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('ctx');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    if (h) el.style.height = h + 'px';
+    el.innerHTML = `<div class="context-card" style="width:100%;${h ? 'height:100%' : ''}">
+      <div class="card-head"><div class="head-indicator"></div><h3>${title}</h3></div>
+      <div class="card-content">${content}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addDesignSystemCard ===== */
+  function addDesignSystemCard(x, y, w, h, type, data) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('ds');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    if (h) el.style.height = h + 'px';
+
+    let body = '';
+    if (type === 'color' && Array.isArray(data.colors)) {
+      body = `<div class="color-grid">${data.colors.map(c =>
+        `<div class="color-chip" style="background:${c.hex}"><span class="chip-label">${c.name || c.hex}</span></div>`
+      ).join('')}</div>`;
+    } else if (type === 'typography' && Array.isArray(data.samples)) {
+      body = `<div class="type-stack">${data.samples.map(s =>
+        `<div class="type-row"><span class="type-label">${s.label}</span><span class="type-sample" style="font-size:${s.size}px;font-weight:${s.weight || 400}">${s.text || 'Aa'}</span></div>`
+      ).join('')}</div>`;
+    } else if (typeof data.html === 'string') {
+      body = data.html;
+    }
+
+    el.innerHTML = `<div class="ds-card" style="width:100%;${h ? 'height:100%' : ''}">
+      <div class="ds-head">${data.title || type}</div>
+      <div class="ds-body">${body}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addColorSwatch ===== */
+  function addColorSwatch(x, y, colors) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('swatch');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="color-swatch-group">${colors.map(c =>
+      `<div class="swatch-item">
+        <div class="swatch-circle" style="background:${c.hex}"></div>
+        <div class="swatch-name">${c.name || ''}</div>
+        <div class="swatch-hex">${c.hex}</div>
+      </div>`
+    ).join('')}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addTypeSample ===== */
+  function addTypeSample(x, y, samples) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('typesample');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="type-sample-group">${samples.map(s =>
+      `<div class="type-sample-row">
+        <span class="type-sample-meta">${s.label}<br>${s.size}px</span>
+        <span class="type-sample-text" style="font-size:${s.size}px;font-weight:${s.weight || 400};${s.font ? 'font-family:' + s.font : ''}">${s.text || 'The quick brown fox'}</span>
+      </div>`
+    ).join('')}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addPage ===== */
+  let _pageNum = 0;
+  function addPage(x, y, w, h, label, htmlContent) {
+    _pageNum++;
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('page');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    el.style.height = (h + 40) + 'px';
+    el.innerHTML = `<div class="design-page" style="width:${w}px;height:${h}px;">
+      <div class="page-content">${htmlContent}</div>
+    </div>
+    <div class="page-label"><span class="label-num">${String(_pageNum).padStart(2,'0')}</span>${label}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addNote ===== */
+  function addNote(x, y, tag, text) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('note');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="canvas-note">
+      <div class="note-tag">${tag}</div>
+      <div class="note-body">${text}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addDiagram ===== */
+  function addDiagram(x, y, w, h, htmlContent) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('diagram');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.innerHTML = `<div class="canvas-diagram" style="width:100%;height:100%;">
+      <div class="diagram-content">${htmlContent}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== Layout helpers (overlap prevention) ===== */
+  function below(el, gap) { if (gap === undefined) gap = 20; return parseFloat(el.style.top) + el.offsetHeight + gap; }
+  function rightOf(el, gap) { if (gap === undefined) gap = 20; return parseFloat(el.style.left) + el.offsetWidth + gap; }
+  function maxY(els, gap) { if (gap === undefined) gap = 20; return Math.max(...els.map(e => parseFloat(e.style.top) + e.offsetHeight)) + gap; }
+  function maxX(els, gap) { if (gap === undefined) gap = 20; return Math.max(...els.map(e => parseFloat(e.style.left) + e.offsetWidth)) + gap; }
+
+  /* ===== expose API ===== */
+  window.canvas = { addSection, addTitle, addText, addTag, addContextCard, addDesignSystemCard, addColorSwatch, addTypeSample, addPage, addNote, addDiagram, below, rightOf, maxY, maxX };
+
+  /* ===== demo scene ===== */
+  /* Layout rules:
+     - Vertical positioning uses below(el, gap) based on actual rendered height of the element above, no hardcoded Y
+     - Horizontal positioning uses rightOf(el, gap) or fixed X (fixed values are fine when element widths are known)
+     - Cross-row alignment uses maxY([all elements in that row], 80) to get the next row's starting Y
+     - Always save the return value of each add* call to a variable for later element references
+  */
+  window.__PAGES = {
+    "home": "<div class=\"mtsk\"><div class=\"header\">\n          <div>\n            <p class=\"greeting\">Мой капитал · цель «Квартира»</p>\n            <h1>Инвестиции и накопления</h1>\n          </div>\n          <button class=\"icon-btn\" aria-label=\"Настройки\">\n            <svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>\n          </button>\n        </div>\n\n        <div class=\"pad stack\">\n          <div class=\"hero card\" data-od-id=\"hero-card\">\n            <span class=\"label\">Всего в капитале</span>\n            <div class=\"balance num\" id=\"hero-balance\">847 320 ₽</div>\n            <div class=\"sub\"><b class=\"num\" id=\"hero-gain\">+14 890 ₽</b> за 30 дней · прогноз <b class=\"num\">16,8%</b> годовых — не обещание</div>\n            <div class=\"alloc\" aria-hidden=\"true\">\n              <span class=\"a-dep\" id=\"bar-dep\" style=\"width:40%\"></span>\n              <span class=\"a-ofz\" id=\"bar-ofz\" style=\"width:40%\"></span>\n              <span class=\"a-cfa\" id=\"bar-cfa\" style=\"width:20%\"></span>\n            </div>\n            <div class=\"legend\">\n              <span class=\"li\"><span class=\"dot dep\"></span>Вклад · <span class=\"num\" id=\"lg-dep\">40%</span></span>\n              <span class=\"li\"><span class=\"dot ofz\"></span>ОФЗ · <span class=\"num\" id=\"lg-ofz\">40%</span></span>\n              <span class=\"li\"><span class=\"dot cfa\"></span>ЦФА · <span class=\"num\" id=\"lg-cfa\">20%</span></span>\n            </div>\n            <div class=\"hero-actions\">\n              <button class=\"btn-primary\">Пополнить</button>\n              <button class=\"btn-ghost-dark\">Кешбэк <span class=\"num\" id=\"btn-cashback\">3 412 ₽</span></button>\n            </div>\n          </div>\n\n          <div class=\"card\" data-od-id=\"positions\">\n            <div class=\"row-between\" style=\"margin-bottom:6px;\">\n              <p class=\"h3\" style=\"margin:0\">Состав портфеля</p>\n              <button class=\"pill grey\">Стратегия «Баланс»</button>\n            </div>\n\n            <div class=\"list-row\">\n              <div class=\"ic\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 10 12 4l9 6\"/><path d=\"M5 10v9h14v-9\"/><path d=\"M9 19v-5h6v5\"/></svg></div>\n              <div class=\"body\">\n                <div class=\"title\">Вклад «МТС Специальный»</div>\n                <div class=\"sub\">12 мес · до погашения 214 дней · <span class=\"tag\">АСВ</span></div>\n              </div>\n              <div class=\"val\"><div class=\"sum num\" id=\"pos-dep\">338 928 ₽</div><div class=\"rate\">16,4% годовых</div></div>\n            </div>\n\n            <div class=\"list-row\">\n              <div class=\"ic\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 18V7\"/><path d=\"M4 12c3-3.5 6 3.5 9 0s5-2 7-1\"/><path d=\"M4 18h16\"/></svg></div>\n              <div class=\"body\">\n                <div class=\"title\">ОФЗ «Ежемесячные выплаты»</div>\n                <div class=\"sub\">облигации Минфина · через МТС Инвестиции</div>\n              </div>\n              <div class=\"val\"><div class=\"sum num\" id=\"pos-ofz\">338 928 ₽</div><div class=\"rate\">15,2% годовых</div></div>\n            </div>\n\n            <div class=\"list-row\">\n              <div class=\"ic\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 8v8\"/><path d=\"M9 10.5h6\"/><path d=\"M9 13.5h6\"/></svg></div>\n              <div class=\"body\">\n                <div class=\"title\">ЦФА · 3 выпуска</div>\n                <div class=\"sub\">МТС Банк, АФК «Система», Сегежа · <span class=\"pill\">А+ · зелёная зона</span></div>\n              </div>\n              <div class=\"val\"><div class=\"sum num\" id=\"pos-cfa\">169 464 ₽</div><div class=\"rate\">17,8% годовых</div></div>\n            </div>\n          </div>\n\n          <p class=\"note\" data-od-id=\"disclaimer\">Вкладовая часть застрахована АСВ до 1,4 млн ₽. Доходность ОФЗ и ЦФА не гарантируется; ЦФА не застрахованы. Прогноз доходности — взвешенная оценка, а не обязательство банка. <b>Демо-данные, продуктовая концепция.</b></p>\n        </div></div>",
+    "strategy": "<div class=\"mtsk\"><div class=\"header\">\n          <div>\n            <p class=\"greeting\">Профиль риска</p>\n            <h1>Стратегия</h1>\n          </div>\n        </div>\n        <div class=\"pad stack\">\n          <p class=\"note\" style=\"margin:0\">Новые деньги распределятся между вкладом (надёжность), ОФЗ Минфина (ликвидность) и ЦФА топ-эмитентов (премия к ставке). Состав можно менять в любой момент — перераспределение идёт из <b>новых пополнений</b>, без продажи текущих позиций.</p>\n\n          <div class=\"strat\" data-strat=\"pillow\" data-od-id=\"strat-pillow\">\n            <div class=\"row-between\"><span class=\"name\">Подушка</span><span class=\"pill grey\">минимальный риск</span></div>\n            <p class=\"desc\">Максимум вклада под страховку АСВ, немного ликвидных ОФЗ, символическая ставка на ЦФА.</p>\n            <div class=\"bar\"><span class=\"a-dep\" style=\"width:70%\"></span><span class=\"a-ofz\" style=\"width:20%\"></span><span class=\"a-cfa\" style=\"width:10%\"></span></div>\n            <div class=\"nums\"><span>70% вклад</span><span>20% ОФЗ</span><span>10% ЦФА</span></div>\n            <div class=\"row-between\" style=\"margin-top:12px;\"><span class=\"note\">Прогноз ~15,9% годовых</span><button class=\"pick\">Выбрать</button></div>\n          </div>\n\n          <div class=\"strat active\" data-strat=\"balance\" data-od-id=\"strat-balance\">\n            <div class=\"row-between\"><span class=\"name\">Баланс</span><span class=\"pill grey\">рекомендуем</span></div>\n            <p class=\"desc\">Половина под АСВ, треть — в ликвидные ОФЗ, пятая часть — в ЦФА с рейтингом от А+.</p>\n            <div class=\"bar\"><span class=\"a-dep\" style=\"width:40%\"></span><span class=\"a-ofz\" style=\"width:40%\"></span><span class=\"a-cfa\" style=\"width:20%\"></span></div>\n            <div class=\"nums\"><span>40% вклад</span><span>40% ОФЗ</span><span>20% ЦФА</span></div>\n            <div class=\"row-between\" style=\"margin-top:12px;\"><span class=\"note\">Прогноз ~16,8% годовых</span><button class=\"pick\">Оставить</button></div>\n          </div>\n\n          <div class=\"strat\" data-strat=\"growth\" data-od-id=\"strat-growth\">\n            <div class=\"row-between\"><span class=\"name\">Рост</span><span class=\"pill grey\">повышенный риск</span></div>\n            <p class=\"desc\">Меньше вклада, больше ЦФА: премия к ключевой ставке, но без страховки и без выхода до погашения.</p>\n            <div class=\"bar\"><span class=\"a-dep\" style=\"width:20%\"></span><span class=\"a-ofz\" style=\"width:40%\"></span><span class=\"a-cfa\" style=\"width:40%\"></span></div>\n            <div class=\"nums\"><span>20% вклад</span><span>40% ОФЗ</span><span>40% ЦФА</span></div>\n            <div class=\"row-between\" style=\"margin-top:12px;\"><span class=\"note\">Прогноз ~17,4% годовых</span><button class=\"pick\">Выбрать</button></div>\n          </div>\n\n          <p class=\"note\">Лимит для неквалифицированных инвесторов: ЦФА с рейтингом ниже А+ — до 600 000 ₽ в год. «Зелёная зона» (А+ и выше) — без ограничений. <b>Демо-данные.</b></p>\n        </div></div>",
+    "topup": "<div class=\"mtsk\"><div class=\"header\">\n          <button class=\"nav-back\"><svg viewBox=\"0 0 24 24\"><path d=\"M15 6l-6 6 6 6\"/></svg>Капитал</button>\n        </div>\n        <div class=\"pad stack\">\n          <h2 class=\"h2\" style=\"margin:0\">Пополнить капитал</h2>\n\n          <div class=\"field\">\n            <label for=\"amount\">Сумма новых денег</label>\n            <div class=\"input-wrap\"><input id=\"amount\" inputmode=\"numeric\" value=\"50 000\" aria-label=\"Сумма пополнения в рублях\"><span class=\"cur\">₽</span></div>\n            <div class=\"quick\">\n              <button>10 000</button>\n              <button>50 000</button>\n              <button>100 000</button>\n            </div>\n          </div>\n\n          <div class=\"field\">\n            <label>Источник</label>\n            <div class=\"seg\" id=\"src\">\n              <button class=\"active\">Карта другого банка<br><span class=\"note\">новые деньги</span></button>\n              <button>МТС Счёт · 15,5%<br><span class=\"note\">внутренний перевод</span></button>\n            </div>\n          </div>\n\n          <div class=\"card\" data-od-id=\"split-preview\">\n            <p class=\"h3\" style=\"margin:0 0 10px\">Распределение по стратегии «<span id=\"split-name\">Баланс</span>»</p>\n            <div class=\"split\">\n              <div class=\"srow\"><span class=\"sdot\" style=\"background:#C9C9D2\"></span><span>Вклад «МТС Специальный» · 16,4%</span><span class=\"sval\" id=\"sp-dep\">20 000 ₽</span></div>\n              <div class=\"srow\"><span class=\"sdot\" style=\"background:#7C7C88\"></span><span>ОФЗ «Ежемесячные выплаты» · 15,2%</span><span class=\"sval\" id=\"sp-ofz\">20 000 ₽</span></div>\n              <div class=\"srow\"><span class=\"sdot\" style=\"background:var(--accent)\"></span><span>ЦФА зелёной зоны · 17,8%</span><span class=\"sval\" id=\"sp-cfa\">10 000 ₽</span></div>\n            </div>\n          </div>\n\n          <button class=\"btn-primary\">Пополнить и распределить</button>\n          <p class=\"note\">ОФЗ-часть исполняется на бирже через МТС Инвестиции (комиссия 0,04% по Смарт Подписке), ЦФА-часть — ближайшие выпуски зелёной зоны; если выпуск не состоится, деньги вернутся на МТС Счёт. <b>Демо-данные.</b></p>\n        </div></div>",
+    "cashback": "<div class=\"mtsk\"><div class=\"header\">\n          <div>\n            <p class=\"greeting\">МТС Выгода</p>\n            <h1>Кешбэк в капитал</h1>\n          </div>\n        </div>\n        <div class=\"pad stack\">\n          <div class=\"hero card\">\n            <span class=\"label\">Доступно к обмену</span>\n            <div class=\"balance num\" id=\"cb-available\">3 412 ₽</div>\n            <div class=\"sub\">бонусы МТС Выгода · курс 1 бонус = 1 ₽</div>\n            <div style=\"margin-top:16px;\">\n              <div class=\"row-between\" style=\"margin-bottom:8px;\">\n                <span class=\"sub\">Накопитель до первого ЦФА</span>\n                <span class=\"sub\"><b class=\"num\" id=\"cb-saver\">640</b> / 1 000 ₽</span>\n              </div>\n              <div class=\"progress\"><span id=\"cb-progress\" style=\"width:64%\"></span></div>\n            </div>\n            <div class=\"hero-actions\" style=\"grid-template-columns:1fr;\">\n              <button class=\"btn-primary\" id=\"cb-btn\">Обменять 360 ₽ и купить первый ЦФА</button>\n            </div>\n          </div>\n\n          <div class=\"card\" data-od-id=\"cb-issue\">\n            <div class=\"row-between\" style=\"margin-bottom:6px;\"><p class=\"h3\" style=\"margin:0\">Куда попадут деньги</p><span class=\"pill\">А+ · зелёная зона</span></div>\n            <div class=\"kv\">\n              <span class=\"k\">Выпуск</span><span class=\"v\">МТС Банк · 3 месяца</span>\n              <span class=\"k\">Ставка</span><span class=\"v\">17,5% годовых — не гарантирована</span>\n              <span class=\"k\">Погашение</span><span class=\"v num\">01.03.2027 → автореинвест</span>\n            </div>\n            <p class=\"note\" style=\"margin:10px 0 0;\">После погашения сумма и доход по умолчанию реинвестируются в ближайший выпуск зелёной зоны — капитал растёт сам.</p>\n          </div>\n\n          <div class=\"card\" data-od-id=\"cb-history\">\n            <p class=\"h3\" style=\"margin:0 0 8px\">Как это работает</p>\n            <p class=\"note\" style=\"margin:0\">Бонусы, которые сгорели бы через 30 дней, превращаются в рабочий актив. НДФЛ 13% банк удержит при выплате дохода — в момент обмена налога нет. Обмен необратим: бонусы вернуться уже не смогут. <b>Демо-данные.</b></p>\n          </div>\n        </div></div>",
+    "cfa-detail": "<div class=\"mtsk\"><div class=\"header\">\n          <button class=\"nav-back\"><svg viewBox=\"0 0 24 24\"><path d=\"M15 6l-6 6 6 6\"/></svg>Капитал</button>\n        </div>\n        <div class=\"pad stack\">\n          <div class=\"row-between\">\n            <h2 class=\"h2\" style=\"margin:0\">ЦФА МТС Банка</h2>\n            <span class=\"pill\">А+ · зелёная зона</span>\n          </div>\n\n          <div class=\"hero card\">\n            <span class=\"label\">В позициях · 2 выпуска</span>\n            <div class=\"balance num\">96 500 ₽</div>\n            <div class=\"sub\">ставка <b>17,5%</b> годовых · накопленный доход <b class=\"num\">+1 412 ₽</b></div>\n            <div class=\"hero-actions\" style=\"grid-template-columns:1fr 1fr;\">\n              <button class=\"btn-primary\">Докупить</button>\n              <button class=\"btn-ghost-dark\">Окно выхода</button>\n            </div>\n          </div>\n\n          <div class=\"card\" data-od-id=\"cfa-terms\">\n            <p class=\"h3\" style=\"margin:0 0 6px\">Условия выпуска</p>\n            <div class=\"kv\">\n              <span class=\"k\">Эмитент</span><span class=\"v\">ПАО «МТС-Банк» · рейтинг А+ (НКР)</span>\n              <span class=\"k\">Погашение</span><span class=\"v num\">01.03.2027</span>\n              <span class=\"k\">Выплата дохода</span><span class=\"v\">в конце срока · НДФЛ 13% удержит банк</span>\n              <span class=\"k\">Досрочная продажа</span><span class=\"v\">окно ликвидности с 30-го дня, дисконт 1,5%</span>\n              <span class=\"k\">Страховка АСВ</span><span class=\"v\">нет — это не вклад</span>\n            </div>\n          </div>\n\n          <div class=\"card\" data-od-id=\"cfa-risk\">\n            <p class=\"h3\" style=\"margin:0 0 8px\">Что если эмитент не заплатит?</p>\n            <p class=\"note\" style=\"margin:0\">ЦФА — долг эмитента, а не банка. При просрочке: (1) уведомление в приложение в день события, (2) порядок действий из разделов 11–12 решения о выпуске, (3) статистика всех выпусков витрины, включая дефолты и реструктуризации, публична. Мы показываем её прямо здесь — до покупки, а не после.</p>\n          </div>\n        </div></div>"
+  };
+  function initDemo() {
+    /* ── Row 1: контекст проекта ─────────────────────── */
+    addSection(40, '01 КОНТЕКСТ ПРОЕКТА');
+
+    const r1Title = addTitle(100, 90, 'МТС Капитал', { fontSize: 52, fontWeight: 740 });
+    const r1Desc = addText(100, below(r1Title, 12), UI_STRINGS.projectDescription, { fontSize: 15, maxWidth: 470 });
+
+    const tagsY = below(r1Desc, 16);
+    const tag1 = addTag(100, tagsY, UI_STRINGS.tags[0], { color: '#E30611' });
+    const tag2 = addTag(rightOf(tag1, 8), tagsY, UI_STRINGS.tags[1]);
+    const tag3 = addTag(rightOf(tag2, 8), tagsY, UI_STRINGS.tags[2]);
+    addTag(rightOf(tag3, 8), tagsY, UI_STRINGS.tags[3]);
+
+    const cardsY = below(tag1, 24);
+    const card1 = addContextCard(100, cardsY, 300, null, 'Механика',
+      '<ul><li>Новые деньги распределяются по выбранной стратегии: вклад / ОФЗ / ЦФА</li><li>Перераспределение — из пополнений, без продажи позиций</li><li>Кешбэк МТС Выгода копится в накопителе и покупает первый ЦФА от 1 000 ₽</li><li>При погашении — автореинвест в ближайший выпуск зелёной зоны</li></ul>');
+    const card2 = addContextCard(420, cardsY, 300, null, 'Экономика',
+      '<ul><li>Вклад держит АСВ-часть, ОФЗ — ликвидность, ЦФА — премию к ключевой ставке</li><li>Кешбэк — привлечение фондирования по нулевой стоимости</li><li>Монетизация: комиссия брокера + экономика площадки ЦФА</li><li>KPI — инкрементальная маржа на 1 ₽ привлечений, а не объём</li></ul>');
+    const card3 = addContextCard(740, cardsY, 300, null, 'Риски и комплаенс',
+      '<ul><li>Только эмитенты с рейтингом от А+ («зелёная зона»)</li><li>«Доходность не гарантируется» — в каждой карточке, без обещаний</li><li>Окно ликвидности с 30-го дня за вычетом дисконта</li><li>Публичная статистика выпусков и playbook при дефолте</li></ul>');
+
+    const flowY = maxY([card1, card2, card3], 28);
+    const flow = addDiagram(100, flowY, 940, 110, `
+      <div style="display:flex;align-items:center;gap:10px;font-family:-apple-system,sans-serif;">
+        ${[['Капитал', 'баланс и состав'], ['Стратегия', 'профиль риска'], ['Пополнение', 'новые деньги'], ['Кешбэк', 'бонусы в ЦФА'], ['Позиция ЦФА', 'условия и выход']]
+          .map(([t, s], i) => `<div style="flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;">
+            <div style="font-size:13px;font-weight:600;color:#e8e6e3;">${t}</div>
+            <div style="font-size:11px;color:rgba(232,230,227,0.5);margin-top:2px;">${s}</div></div>`)
+          .join('<div style="color:#E30611;font-size:16px;">→</div>')}
+      </div>`);
+
+    const notesY = below(flow, 24);
+    const note1 = addNote(100, notesY, 'Почему локомотив',
+      'Связка трёх линеек без каннибализации: рубль клиента работает на трёх этажах доходности, а банк удерживает его целиком.');
+    const note2 = addNote(rightOf(note1, 20), notesY, 'Статус',
+      'Концепт продукта, декабрь 2026. Все цифры на экранах — демо-данные.');
+
+    /* ── Row 2: дизайн-система ───────────────────────── */
+    const r2Start = maxY([flow, note1, note2], 80);
+    addSection(r2Start, '02 ДИЗАЙН-СИСТЕМА');
+
+    const dsY = r2Start + 60;
+    const colorCard = addDesignSystemCard(100, dsY, 460, null, 'color', {
+      title: 'Палитра · бренд МТС',
+      html: `<div class="color-swatch-group" style="flex-wrap:wrap;gap:16px;">
+        <div class="swatch-item"><div class="swatch-circle" style="background:#E30611"></div><div class="swatch-name">Красный МТС</div><div class="swatch-hex">#E30611</div></div>
+        <div class="swatch-item"><div class="swatch-circle" style="background:#0E0E12"></div><div class="swatch-name">Тёмная карта</div><div class="swatch-hex">#0E0E12</div></div>
+        <div class="swatch-item"><div class="swatch-circle" style="background:#101014"></div><div class="swatch-name">Чернильный</div><div class="swatch-hex">#101014</div></div>
+        <div class="swatch-item"><div class="swatch-circle" style="background:#5B5B66"></div><div class="swatch-name">Графит</div><div class="swatch-hex">#5B5B66</div></div>
+        <div class="swatch-item"><div class="swatch-circle" style="background:#F2F2F5;border:1px solid rgba(255,255,255,0.2)"></div><div class="swatch-name">Фон</div><div class="swatch-hex">#F2F2F5</div></div>
+        <div class="swatch-item"><div class="swatch-circle" style="background:#C9C9D2"></div><div class="swatch-name">Вклад (бар)</div><div class="swatch-hex">#C9C9D2</div></div>
+        <div class="swatch-item"><div class="swatch-circle" style="background:#7C7C88"></div><div class="swatch-name">ОФЗ (бар)</div><div class="swatch-hex">#7C7C88</div></div>
+      </div>`
+    });
+
+    const typeCard = addDesignSystemCard(600, dsY, 380, null, 'typography', {
+      title: 'Типографика',
+      html: `<div class="type-sample-group">
+        <div class="type-sample-row"><span class="type-sample-meta">Баланс<br>36px mono</span><span class="type-sample-text" style="font-family:ui-monospace,Menlo,monospace;font-size:36px;font-weight:600;">847 320 ₽</span></div>
+        <div class="type-sample-row"><span class="type-sample-meta">H1<br>26px 740</span><span class="type-sample-text" style="font-size:26px;font-weight:740;">Инвестиции и накопления</span></div>
+        <div class="type-sample-row"><span class="type-sample-meta">Заголовок<br>17px 740</span><span class="type-sample-text" style="font-size:17px;font-weight:740;">Состав портфеля</span></div>
+        <div class="type-sample-row"><span class="type-sample-meta">Текст<br>15px</span><span class="type-sample-text" style="font-size:15px;">Вклад «МТС Специальный» · 12 мес</span></div>
+        <div class="type-sample-row"><span class="type-sample-meta">Мини<br>12px mono</span><span class="type-sample-text" style="font-family:ui-monospace,Menlo,monospace;font-size:12px;">А+ · ЗЕЛЁНАЯ ЗОНА</span></div>
+      </div>`
+    });
+
+    const compCard = addDesignSystemCard(1020, dsY, 300, null, 'custom', {
+      title: 'Компоненты',
+      html: `<div class="mtsk" style="background:transparent;height:auto;display:block;padding:4px;">
+        <button class="btn-primary" style="min-height:40px;font-size:14px;">Пополнить</button>
+        <div style="height:8px;"></div>
+        <button class="btn-secondary" style="min-height:40px;font-size:14px;">Окно выхода</button>
+        <div style="height:10px;"></div>
+        <span class="pill">А+ · зелёная зона</span>
+        <span class="tag" style="margin-left:6px;">АСВ</span>
+        <div style="height:10px;"></div>
+        <div class="alloc" style="margin:0;"><span class="a-dep" style="width:40%"></span><span class="a-ofz" style="width:40%"></span><span class="a-cfa" style="width:20%"></span></div>
+      </div>`
+    });
+
+    /* ── Row 3: экраны ───────────────────────────────── */
+    const r3Start = maxY([colorCard, typeCard, compCard], 80);
+    addSection(r3Start, '03 ЭКРАНЫ ПРОДУКТА');
+
+    const pagesY = r3Start + 60;
+    const gap = 40;
+    const pw = 390, ph = 844;
+    const defs = [
+      ['Капитал · главный экран', 'home'],
+      ['Стратегия · профиль риска', 'strategy'],
+      ['Пополнение · новые деньги', 'topup'],
+      ['Кешбэк в капитал', 'cashback'],
+      ['Позиция ЦФА · условия', 'cfa-detail'],
+    ];
+    let px = 100;
+    let last = null;
+    for (const [label, key] of defs) {
+      const html = window.__PAGES[key];
+      last = addPage(px, pagesY, pw, ph, label, html);
+      px += pw + gap;
+    }
+  }
+
+  initDemo();
+
+  const r = viewport.getBoundingClientRect();
+  panX = r.width * 0.04;
+  panY = r.height * 0.04;
+  updateTransform();
+})();
+</script>
+</body>
+</html>
